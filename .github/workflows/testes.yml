@@ -1,0 +1,30 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Rodar a suíte
+        run: python -m unittest discover -s tests -v
+      - name: Gerar os SVGs de exemplo
+        run: |
+          python purrfil.py gerar --demo --usuario exemplo \
+            --fim 2026-12-29 --pasta-saida /tmp/gata-exemplo
+          ls -lh /tmp/gata-exemplo

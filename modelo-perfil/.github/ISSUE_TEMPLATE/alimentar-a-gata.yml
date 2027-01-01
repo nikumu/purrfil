@@ -1,0 +1,17 @@
+name: 🐟 Alimentar a gata
+description: Dê um peixe para a gata do Purrfil neste perfil
+title: "🐟 Alimentar a gata"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ao enviar esta issue, a gata ganha um peixe, o desenho do perfil
+        é atualizado e a issue é fechada automaticamente com um obrigado.
+        Vale um peixe por pessoa por hora, para ela não passar mal.
+  - type: textarea
+    id: recado
+    attributes:
+      label: Recado para a gata (opcional)
+      placeholder: "Pspspsps..."
+    validations:
+      required: false

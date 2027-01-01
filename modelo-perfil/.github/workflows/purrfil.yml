@@ -1,0 +1,74 @@
+name: Purrfil
+
+# Roda todo dia, quando você aperta o botão em Actions,
+# e quando alguém abre uma issue pedindo para alimentar a gata.
+on:
+  schedule:
+    - cron: "17 6 * * *" # 06:17 UTC, ou seja, 03:17 no horário de Brasília
+  workflow_dispatch:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: purrfil
+  cancel-in-progress: false
+
+env:
+  # Troque aqui o nome e a cor da sua gata.
+  NOME_DA_GATA: Gata
+  COR_DA_GATA: "#f59e0b"
+
+jobs:
+  gata:
+    if: >-
+      github.event_name != 'issues' ||
+      contains(github.event.issue.title, '🐟') ||
+      contains(github.event.issue.title, 'alimentar a gata') ||
+      contains(github.event.issue.title, 'peixe pra gata') ||
+      contains(github.event.issue.title, 'feed the cat')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Registrar o peixe do visitante
+        if: github.event_name == 'issues'
+        env:
+          AUTOR: ${{ github.event.issue.user.login }}
+          NUMERO: ${{ github.event.issue.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 purrfil.py alimentar --usuario "$AUTOR" \
+            --estado data/estado.json --resumo /tmp/resumo.md
+          gh issue comment "$NUMERO" --body-file /tmp/resumo.md
+          gh issue close "$NUMERO" --reason completed
+
+      - name: Gerar os SVGs da gata
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DONO: ${{ github.repository_owner }}
+        run: |
+          python3 purrfil.py gerar --usuario "$DONO" \
+            --nome-gata "$NOME_DA_GATA" --cor-gata "$COR_DA_GATA" \
+            --estado data/estado.json --pasta-saida dist
+
+      - name: Publicar a gata atualizada
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/purrfil-claro.svg dist/purrfil-escuro.svg data/estado.json
+          if git diff --cached --quiet; then
+            echo "Nada mudou, a gata continua igual."
+          else
+            git commit -m "Atualiza o Purrfil [skip ci]"
+            git push origin "HEAD:$BRANCH"
+          fi

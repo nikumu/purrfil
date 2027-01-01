@@ -1,0 +1,64 @@
+name: Purrfil
+description: >-
+  Gera um SVG animado de uma gata passeando pelo gráfico de contribuições
+  do GitHub, nos temas claro e escuro.
+author: André Bianchi
+branding:
+  icon: smile
+  color: orange
+
+inputs:
+  usuario:
+    description: Usuário do GitHub dono do gráfico de contribuições
+    required: true
+  nome-gata:
+    description: Nome da gata que aparece no desenho
+    required: false
+    default: Gata
+  cor-gata:
+    description: Cor da gata, no formato #rrggbb
+    required: false
+    default: "#f59e0b"
+  pasta-saida:
+    description: Pasta onde os SVGs serão gerados
+    required: false
+    default: dist
+  estado:
+    description: Arquivo JSON com os peixes recebidos (opcional)
+    required: false
+    default: ""
+  duracao:
+    description: Segundos de uma volta completa da gata pela grade
+    required: false
+    default: "40"
+  token:
+    description: Token para ler as contribuições (o GITHUB_TOKEN serve)
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Gerar os SVGs da gata
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+        PURRFIL_USUARIO: ${{ inputs.usuario }}
+        PURRFIL_NOME: ${{ inputs.nome-gata }}
+        PURRFIL_COR: ${{ inputs.cor-gata }}
+        PURRFIL_PASTA: ${{ inputs.pasta-saida }}
+        PURRFIL_ESTADO: ${{ inputs.estado }}
+        PURRFIL_DURACAO: ${{ inputs.duracao }}
+      run: |
+        argumentos=(
+          gerar
+          --usuario "$PURRFIL_USUARIO"
+          --nome-gata "$PURRFIL_NOME"
+          --cor-gata "$PURRFIL_COR"
+          --pasta-saida "$PURRFIL_PASTA"
+          --duracao "$PURRFIL_DURACAO"
+        )
+        if [ -n "$PURRFIL_ESTADO" ]; then
+          argumentos+=(--estado "$PURRFIL_ESTADO")
+        fi
+        python3 "$GITHUB_ACTION_PATH/purrfil.py" "${argumentos[@]}"
